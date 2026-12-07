@@ -42,16 +42,27 @@ describe('Slack text', () => {
   it('suggests the first non-empty line as title, without markup', () => {
     expect(suggestedTitle('\n*Export PDF* cassé pour <@U1>\nDétails…', names)).toBe('Export PDF cassé pour @Alice Martin');
     expect(suggestedTitle('', names)).toBe('Bug signalé sur Slack');
-    expect(suggestedTitle('a'.repeat(300), names)).toHaveLength(200);
+    expect(suggestedTitle('a'.repeat(300), names)).toHaveLength(80);
+    // First sentence when it is long enough, else cut at a word.
+    expect(suggestedTitle('L’export PDF des écritures plante sur Safari. Depuis hier soir, pour tout le monde.', names)).toBe(
+      'L’export PDF des écritures plante sur Safari',
+    );
+    const title = suggestedTitle(
+      'Je pense qu’il y a un bug ici. Le rachat partiel est calculé à partir de la différence entre le rachat et les ventes dans une AV.',
+      names,
+    );
+    expect(title).toBe('Je pense qu’il y a un bug ici. Le rachat partiel est calculé à partir de la…');
+    expect(title.length).toBeLessThanOrEqual(80);
   });
 });
 
 describe('thread pitch', () => {
-  it('writes the first message, the link, then the quoted replies', () => {
+  it('writes the first message, the link, then the quoted replies, without emoji-only ones', () => {
     const pitch = threadPitch(
       [
         { user: 'U1', text: 'L’export plante', ts: '1795015800.000100', files: [{ name: 'capture.png' }] },
         { user: 'U2', text: 'Je regarde\nça vient du PDF', ts: '1795019400.000200' },
+        { user: 'U1', text: ':rock: :+1:', ts: '1795019500.000300' },
       ],
       { U1: 'Alice', U2: 'Bob' },
       'https://cayas.slack.com/archives/C1/p1',
@@ -69,5 +80,19 @@ Signalé par Alice le 18/11/2026 16:30 · [Thread Slack](https://cayas.slack.com
 > Je regarde
 > ça vient du PDF
 `);
+  });
+});
+
+describe('emoji-only replies', () => {
+  it('are left out of the thread', () => {
+    const pitch = threadPitch(
+      [
+        { user: 'U1', text: 'L’export plante', ts: '1795015800.000100' },
+        { user: 'U2', text: ':rock:', ts: '1795019400.000200' },
+      ],
+      { U1: 'Alice', U2: 'Bob' },
+      'https://cayas.slack.com/archives/C1/p1',
+    );
+    expect(pitch).not.toContain('Échanges');
   });
 });

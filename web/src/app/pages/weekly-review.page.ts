@@ -190,15 +190,31 @@ import { ProjectPanelComponent } from './project-panel.component';
             <ul class="flex flex-col divide-y rounded-xl border">
               @for (t of shortTopics().pending; track t.id) {
                 <li class="flex flex-col gap-2 px-4 py-3">
-                  <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
-                    <button type="button" class="font-medium hover:underline" (click)="show(t)">{{ t.name }}</button>
+                  <div class="flex items-start gap-x-3">
+                    <button type="button" class="line-clamp-2 min-w-0 text-left font-medium break-words hover:underline" [title]="t.name" (click)="show(t)">
+                      {{ t.name }}
+                    </button>
                     @if (t.status === 'waiting') {
-                      <z-badge zType="secondary">Pas maintenant</z-badge>
+                      <z-badge zType="secondary" class="shrink-0">Pas maintenant</z-badge>
                     }
-                    <span class="ml-auto text-sm text-muted-foreground">Demandé par {{ t.requester }}</span>
+                    <span class="ml-auto max-w-[40%] shrink-0 truncate text-right text-sm text-muted-foreground" [title]="'Demandé par ' + t.requester">
+                      Demandé par {{ t.requester }}
+                    </span>
                   </div>
                   @if (t.pitch.trim()) {
-                    <app-pitch-view [markdown]="t.pitch" />
+                    @let long = isLong(t.pitch);
+                    @let unfolded = !long || open().has(t.id);
+                    <div class="relative" [class.max-h-28]="!unfolded" [class.overflow-hidden]="!unfolded">
+                      <app-pitch-view [markdown]="t.pitch" />
+                      @if (!unfolded) {
+                        <div class="pointer-events-none absolute inset-x-0 bottom-0 h-10 bg-linear-to-t from-background"></div>
+                      }
+                    </div>
+                    @if (long) {
+                      <button type="button" class="self-start text-sm text-primary hover:underline" [attr.aria-expanded]="unfolded" (click)="toggle(t.id)">
+                        {{ unfolded ? 'Réduire' : 'Lire la suite' }}
+                      </button>
+                    }
                   }
                   <div class="flex flex-wrap gap-2">
                     <button z-button zSize="sm" [zLoading]="busy() === t.id + ':take'" (click)="decide(t, 'take')">On le fait</button>
@@ -218,7 +234,9 @@ import { ProjectPanelComponent } from './project-panel.component';
             <ul class="flex flex-col divide-y rounded-xl border">
               @for (t of shortTopics().current; track t.id) {
                 <li class="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3">
-                  <button type="button" class="font-medium hover:underline" (click)="show(t)">{{ t.name }}</button>
+                  <button type="button" class="line-clamp-2 min-w-0 text-left font-medium break-words hover:underline" [title]="t.name" (click)="show(t)">
+                    {{ t.name }}
+                  </button>
                   @if (t.status === 'shipped') {
                     <z-badge zType="outline">Livré</z-badge>
                   }
@@ -376,6 +394,11 @@ export class WeeklyReviewPage {
   protected readonly announcementDraft = signal('');
   private readonly announcementInput = viewChild('announcementInput', { read: ElementRef<HTMLTextAreaElement> });
   private readonly announcementEdit = viewChild('announcementEdit', { read: ElementRef<HTMLTextAreaElement> });
+
+  /** A problem longer than a few lines is folded, so the decisions stay in sight. */
+  protected isLong(pitch: string): boolean {
+    return pitch.length > 400 || pitch.trim().split('\n').length > 6;
+  }
 
   /** The short topic form is folded until someone adds a topic */
   protected readonly adding = signal(false);
