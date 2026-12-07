@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, input } from '@an
 import { DomSanitizer } from '@angular/platform-browser';
 import DOMPurify from 'dompurify';
 import { marked } from 'marked';
+import { renderEmoji } from './emoji';
 
 /** Renders a markdown pitch as HTML, sanitized by DOMPurify. */
 @Component({
@@ -15,7 +16,7 @@ export class PitchViewComponent {
   readonly markdown = input.required<string>();
 
   protected readonly html = computed(() => {
-    const raw = marked.parse(this.markdown(), { async: false, gfm: true, breaks: true });
+    const raw = marked.parse(renderEmoji(this.markdown()), { async: false, gfm: true, breaks: true });
     const clean = DOMPurify.sanitize(raw, { ADD_ATTR: ['target'] });
     // Already sanitized by DOMPurify: Angular does not need to filter it again.
     return this.sanitizer.bypassSecurityTrustHtml(clean);
