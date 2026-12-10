@@ -33,7 +33,6 @@ export interface Quarter {
 
 /** Project statuses, with their French labels */
 export const STATUSES = {
-  received: 'Reçu',
   shaping: 'En shaping',
   ready: 'Pitch prêt',
   waiting: 'Attend prochain cycle',
@@ -49,7 +48,7 @@ export const FORMATS = { bet: 'Pari', short: 'Sujet court' } as const;
 export type Format = keyof typeof FORMATS;
 /** Statuses of a short topic, with their labels */
 export const SHORT_STATUSES: Partial<Record<Status, string>> = {
-  received: 'Reçu',
+  ready: 'Pitch prêt',
   waiting: 'Pas maintenant',
   bet: 'Pris',
   shipped: 'Livré',

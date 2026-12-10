@@ -304,7 +304,7 @@ const projectBody = z.object({
   format: z.enum(PROJECT_FORMATS, { error: 'Format inconnu.' }).default('bet'),
   owner: z.string().trim().max(200).optional(),
   requester: z.string().trim().max(200, 'Le demandeur est trop long.').default(''),
-  status: z.enum(PROJECT_STATUSES, { error: 'Statut inconnu.' }).default('received'),
+  status: z.enum(PROJECT_STATUSES, { error: 'Statut inconnu.' }).default('shaping'),
   cycleId: z.string().nullable().default(null),
   goalIds: z.array(z.string()).max(10).default([]),
   /** On creation only; the guide's template otherwise (for a bet) */
@@ -595,7 +595,7 @@ app.get('/weekly-review', async (c) => {
       .where(
         or(
           and(eq(projects.cycleId, cycle.id), inArray(projects.status, ['bet', 'shipped'])),
-          and(eq(projects.format, 'short'), inArray(projects.status, ['received', 'waiting'])),
+          and(eq(projects.format, 'short'), inArray(projects.status, ['ready', 'waiting'])),
         ),
       )
   ).map((p) => p.id);
@@ -649,7 +649,7 @@ app.get('/weekly-review', async (c) => {
       // New topics first, then those put aside, oldest first.
       pending: found
         .filter((p) => p.format === 'short' && !inCycle(p))
-        .sort((a, b) => (a.status === b.status ? a.createdAt.localeCompare(b.createdAt) : a.status === 'received' ? -1 : 1)),
+        .sort((a, b) => (a.status === b.status ? a.createdAt.localeCompare(b.createdAt) : a.status === 'ready' ? -1 : 1)),
       current: found.filter((p) => p.format === 'short' && inCycle(p)).sort(byStatus),
     },
     announcements: weekAnnouncements,

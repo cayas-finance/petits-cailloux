@@ -557,7 +557,7 @@ export class WeeklyReviewPage {
         name,
         format: 'short',
         requester,
-        status: 'received',
+        status: 'ready',
         cycleId: null,
         goalIds: [],
         pitch: this.newProblem().trim(),

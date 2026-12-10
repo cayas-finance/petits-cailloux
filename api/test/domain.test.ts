@@ -70,11 +70,11 @@ describe('projects', () => {
     expect(checkProject({ status: 'bet', cycleId: null })).toMatch(/cycle/);
     expect(checkProject({ status: 'shipped', cycleId: null })).toMatch(/cycle/);
     expect(checkProject({ status: 'bet', cycleId: 'c1' })).toBeNull();
-    expect(checkProject({ status: 'received', cycleId: null })).toBeNull();
+    expect(checkProject({ status: 'shaping', cycleId: null })).toBeNull();
   });
   it('requires a requester for a short topic, and no shaping', () => {
-    expect(checkProject({ format: 'short', status: 'received', cycleId: null, requester: 'Nico' })).toBeNull();
-    expect(checkProject({ format: 'short', status: 'received', cycleId: null, requester: ' ' })).toMatch(/demandeur/);
+    expect(checkProject({ format: 'short', status: 'ready', cycleId: null, requester: 'Nico' })).toBeNull();
+    expect(checkProject({ format: 'short', status: 'ready', cycleId: null, requester: ' ' })).toMatch(/demandeur/);
     expect(checkProject({ format: 'short', status: 'shaping', cycleId: null, requester: 'Nico' })).toMatch(/pari/);
     expect(checkProject({ format: 'short', status: 'bet', cycleId: null, requester: 'Nico' })).toMatch(/sujet court/);
     expect(checkProject({ format: 'short', status: 'bet', cycleId: 'c1', requester: 'Nico' })).toBeNull();
@@ -156,12 +156,13 @@ describe('week summary', () => {
     ({ projectId, name, requester: 'Nico', fromStatus: from, toStatus: to, fromFormat, toFormat, at }) as Parameters<typeof weekSummary>[0]['changes'][number];
 
   it('describes the decisions on short topics', () => {
-    expect(describeChange(change('a', 'A', null, 'received'))).toBe('nouveau sujet posé');
-    expect(describeChange(change('a', 'A', 'received', 'bet'))).toBe('pris dans le cycle');
-    expect(describeChange(change('a', 'A', 'received', 'waiting'))).toBe('pas maintenant');
+    expect(describeChange(change('a', 'A', null, 'ready'))).toBe('nouveau sujet posé');
+    expect(describeChange(change('a', 'A', 'ready', 'bet'))).toBe('pris dans le cycle');
+    expect(describeChange(change('a', 'A', 'ready', 'waiting'))).toBe('pas maintenant');
     expect(describeChange(change('a', 'A', 'bet', 'shipped'))).toBe('livré');
-    expect(describeChange(change('a', 'A', 'received', 'shaping', 'short', 'bet'))).toBe('devient un pari, en shaping');
-    expect(describeChange(change('a', 'A', null, 'received', 'bet', 'bet'))).toBeNull();
+    expect(describeChange(change('a', 'A', 'ready', 'shaping', 'short', 'bet'))).toBe('devient un pari, en shaping');
+    expect(describeChange(change('a', 'A', null, 'shaping', 'bet', 'bet'))).toBeNull();
+    expect(describeChange(change('a', 'A', 'waiting', 'ready'))).toBeNull();
   });
 
   it('combines the notes of the bets and the latest decision of each project', () => {
@@ -173,9 +174,9 @@ describe('week summary', () => {
       ],
       changes: [
         change('b2', 'Export', 'bet', 'shipped', 'bet', 'bet'),
-        change('s1', 'Logo flou', null, 'received', 'short', 'short', 't1'),
-        change('s1', 'Logo flou', 'received', 'bet', 'short', 'short', 't2'),
-        change('s2', 'Bouton rose', 'received', 'dropped'),
+        change('s1', 'Logo flou', null, 'ready', 'short', 'short', 't1'),
+        change('s1', 'Logo flou', 'ready', 'bet', 'short', 'short', 't2'),
+        change('s2', 'Bouton rose', 'ready', 'dropped'),
       ],
     });
     expect(summary.bets).toEqual(['Import : Import CSV terminé', 'Export : livré']);
@@ -187,12 +188,13 @@ describe('decision log', () => {
   const change = (from: string | null, to: string, fromFormat: string | null = 'bet', toFormat = 'bet') =>
     ({ fromStatus: from, toStatus: to, fromFormat, toFormat }) as Parameters<typeof logDecision>[0];
   it('keeps the creation of a bet', () => {
-    expect(logDecision(change(null, 'received', null))).toBe('nouveau projet');
-    expect(logDecision(change(null, 'received', null, 'short'))).toBe('nouveau sujet posé');
+    expect(logDecision(change(null, 'shaping', null))).toBe('nouveau projet');
+    expect(logDecision(change(null, 'ready', null, 'short'))).toBe('nouveau sujet posé');
   });
   it('keeps changes the weekly summary leaves out', () => {
-    expect(logDecision(change('shaping', 'received'))).toBe('remis en reçu');
-    expect(logDecision(change('received', 'received', 'bet', 'short'))).toBe('devient un sujet court');
+    expect(logDecision(change('waiting', 'ready', 'short', 'short'))).toBe('remis à décider');
+    expect(logDecision(change('waiting', 'ready'))).toBe('pitch prêt');
+    expect(logDecision(change('shaping', 'ready', 'bet', 'short'))).toBe('devient un sujet court');
     expect(logDecision(change('ready', 'bet'))).toBe('misé sur le cycle');
   });
   it('lists the started weeks of the cycles, most recent first', () => {

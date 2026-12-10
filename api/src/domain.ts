@@ -87,7 +87,7 @@ export function numberCycles<T extends { startsOn: Day }>(cycles: T[]): (T & { n
 
 /* ---------- Projects ---------- */
 
-export const PROJECT_STATUSES = ['received', 'shaping', 'ready', 'waiting', 'bet', 'shipped', 'dropped'] as const;
+export const PROJECT_STATUSES = ['shaping', 'ready', 'waiting', 'bet', 'shipped', 'dropped'] as const;
 export type ProjectStatus = (typeof PROJECT_STATUSES)[number];
 
 /** Statuses for which the project must belong to a cycle */
@@ -97,8 +97,8 @@ export const STATUSES_WITH_CYCLE: readonly ProjectStatus[] = ['bet', 'shipped'];
 export const PROJECT_FORMATS = ['bet', 'short'] as const;
 export type ProjectFormat = (typeof PROJECT_FORMATS)[number];
 
-/** Statuses a short topic can take: no shaping, no long pitch */
-export const SHORT_STATUSES: readonly ProjectStatus[] = ['received', 'waiting', 'bet', 'shipped', 'dropped'];
+/** Statuses a short topic can take: no shaping, no long pitch. Its pitch is the problem, ready as soon as it is posed. */
+export const SHORT_STATUSES: readonly ProjectStatus[] = ['ready', 'waiting', 'bet', 'shipped', 'dropped'];
 
 export function checkProject(p: {
   format?: ProjectFormat;
@@ -238,9 +238,7 @@ export function describeChange(e: StatusChange): string | null {
     case 'shaping':
       return 'passe en shaping';
     case 'ready':
-      return 'pitch prêt';
-    case 'received':
-      return null;
+      return short ? null : 'pitch prêt';
   }
 }
 
@@ -282,7 +280,7 @@ export function weekSummary(input: {
 export function logDecision(e: StatusChange): string | null {
   if (e.fromStatus === null) return e.toFormat === 'short' ? 'nouveau sujet posé' : 'nouveau projet';
   if (e.fromFormat === 'bet' && e.toFormat === 'short') return 'devient un sujet court';
-  if (e.fromStatus !== e.toStatus && e.toStatus === 'received') return 'remis en reçu';
+  if (e.fromStatus !== e.toStatus && e.toStatus === 'ready' && e.toFormat === 'short') return 'remis à décider';
   return describeChange(e);
 }
 
