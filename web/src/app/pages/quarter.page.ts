@@ -9,8 +9,8 @@ import { ZardTextareaComponent } from '@/shared/components/textarea';
 import { ZardTableImports } from '@/shared/components/table';
 import { ZardSonnerService } from '@/shared/components/sonner';
 import { ZardAlertDialogService } from '@/shared/components/alert-dialog';
-import { Api, Cycle, Goal, MAX_CYCLES, Quarter, errorMessage } from '../core/api';
-import { cycleWeek, isRunning, longDay, quarterLabel, shortDay } from '../core/dates';
+import { Api, Cycle, Goal, Quarter, errorMessage } from '../core/api';
+import { cycleWeek, cycleWeeks, isRunning, longDay, quarterLabel, shortDay } from '../core/dates';
 
 @Component({
   selector: 'app-quarter',
@@ -97,7 +97,7 @@ import { cycleWeek, isRunning, longDay, quarterLabel, shortDay } from '../core/d
           <z-card-header>
             <z-card-title>Cycles</z-card-title>
             <z-card-description>
-              {{ maxCycles }} cycles de 4 semaines au plus, du lundi au dimanche. La betting table a lieu la dernière semaine de chaque cycle.
+              Des cycles de 4 semaines, du lundi au dimanche (3 en général). Un cycle en cours peut être clos plus tôt pour lancer le suivant dès le lundi. La betting table a lieu la dernière semaine de chaque cycle.
             </z-card-description>
           </z-card-header>
           <z-card-content class="flex flex-col gap-4">
@@ -119,13 +119,16 @@ import { cycleWeek, isRunning, longDay, quarterLabel, shortDay } from '../core/d
                         <td z-table-cell class="font-medium">
                           Cycle {{ c.number }}
                           @if (week(c); as w) {
-                            <z-badge class="ml-2">Semaine {{ w }}/4</z-badge>
+                            <z-badge class="ml-2">Semaine {{ w }}/{{ weeks(c) }}</z-badge>
                           }
                         </td>
                         <td z-table-cell class="whitespace-nowrap">{{ short(c.startsOn) }}</td>
                         <td z-table-cell class="whitespace-nowrap">{{ short(c.endsOn) }}</td>
                         <td z-table-cell class="whitespace-nowrap text-muted-foreground">semaine du {{ short(bettingTable(c)) }}</td>
-                        <td z-table-cell class="text-right">
+                        <td z-table-cell class="whitespace-nowrap text-right">
+                          @if (closable(c)) {
+                            <button z-button zType="ghost" zSize="sm" [disabled]="busy()" (click)="closeCycle(c)">Clore cette semaine</button>
+                          }
                           <button z-button zType="ghost" zSize="sm" class="text-destructive" (click)="deleteCycle(c)">Supprimer</button>
                         </td>
                       </tr>
@@ -137,11 +140,11 @@ import { cycleWeek, isRunning, longDay, quarterLabel, shortDay } from '../core/d
               <p class="text-sm text-muted-foreground">Aucun cycle pour l’instant.</p>
             }
 
-            @if (q.cycles.length < maxCycles) {
+            @if (q.nextStart && q.latestStart && q.nextStart <= q.latestStart) {
               <form class="flex flex-wrap items-end gap-3 border-t pt-4" (submit)="$event.preventDefault(); addCycle(q)">
                 <label class="flex flex-col gap-1.5 text-sm font-medium" for="cycle-start">
                   Début du cycle {{ q.cycles.length + 1 }} (un lundi)
-                  <input z-input id="cycle-start" type="date" class="w-48" [(ngModel)]="startsOn" name="startsOn" [min]="q.startsOn" [max]="q.endsOn" />
+                  <input z-input id="cycle-start" type="date" class="w-48" [(ngModel)]="startsOn" name="startsOn" [min]="q.startsOn" [max]="q.latestStart" />
                 </label>
                 <button z-button type="submit" [zLoading]="busy()">Ajouter le cycle</button>
                 @if (startsOn()) {
@@ -149,7 +152,7 @@ import { cycleWeek, isRunning, longDay, quarterLabel, shortDay } from '../core/d
                 }
               </form>
             } @else {
-              <p class="text-sm text-muted-foreground">Les {{ maxCycles }} cycles du trimestre sont posés.</p>
+              <p class="text-sm text-muted-foreground">Plus de place pour un nouveau cycle dans ce trimestre.</p>
             }
           </z-card-content>
         </z-card>
@@ -170,7 +173,6 @@ export class QuarterPage {
   /** Route parameter */
   readonly id = input.required<string>();
 
-  protected readonly maxCycles = MAX_CYCLES;
   protected readonly quarter = signal<Quarter | null>(null);
   protected readonly notFound = signal(false);
   protected readonly busy = signal(false);
@@ -187,6 +189,7 @@ export class QuarterPage {
   protected readonly long = longDay;
   protected readonly running = isRunning;
   protected readonly week = cycleWeek;
+  protected readonly weeks = cycleWeeks;
 
   constructor() {
     effect(() => {
@@ -200,16 +203,22 @@ export class QuarterPage {
 
   private receive(q: Quarter) {
     this.quarter.set(q);
-    this.startsOn.set(q.nextStart && q.nextStart <= q.endsOn ? q.nextStart : '');
+    this.startsOn.set(q.nextStart && q.latestStart && q.nextStart <= q.latestStart ? q.nextStart : '');
   }
 
   protected endOf(day: string) {
     return plusDays(day, 27);
   }
 
-  /** The betting table falls in week 4: Monday = start + 21 days */
+  /** The betting table falls in the last week of the cycle (week 4, unless closed early) */
   protected bettingTable(c: Cycle) {
-    return plusDays(c.startsOn, 21);
+    return plusDays(c.endsOn, -6);
+  }
+
+  /** A running cycle can be closed before its last week */
+  protected closable(c: Cycle) {
+    const w = cycleWeek(c);
+    return w !== null && w < cycleWeeks(c);
   }
 
   private async run(fn: () => Promise<Quarter>, success: string) {
@@ -270,6 +279,21 @@ export class QuarterPage {
       return;
     }
     await this.run(() => this.api.addCycle(q.id, this.startsOn()), 'Cycle ajouté');
+  }
+
+  protected closeCycle(c: Cycle) {
+    this.alert.confirm({
+      zTitle: `Clore le cycle ${c.number} cette semaine ?`,
+      zDescription:
+        'Le cycle se terminera ce dimanche au lieu du ' +
+        longDay(c.endsOn) +
+        '. Le cycle suivant pourra commencer lundi : créez-le ou avancez sa date. Les projets misés doivent d’abord être livrés ou écartés.',
+      zOkText: 'Clore le cycle',
+      zCancelText: 'Annuler',
+      zOnOk: () => {
+        this.run(() => this.api.closeCycle(c.id), `Cycle ${c.number} clos`);
+      },
+    });
   }
 
   protected deleteCycle(c: Cycle) {

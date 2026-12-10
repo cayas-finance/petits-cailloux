@@ -56,7 +56,7 @@ const UPCOMING = [
           }
         </section>
 
-        <div class="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+        <div class="grid gap-4 md:grid-cols-2 lg:grid-cols-[repeat(var(--columns),minmax(0,1fr))]" [style.--columns]="q.cycles.length + 1">
           @for (c of q.cycles; track c.id) {
             <section class="flex flex-col gap-3 rounded-xl border p-3" [attr.aria-label]="'Cycle ' + c.number">
               <div>

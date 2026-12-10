@@ -22,8 +22,8 @@ Outil interne de Cayas pour la méthode produit Petit Poucet.
 
 ## Règles de la méthode appliquées par l'outil
 
-- Un trimestre : des objectifs (pas de limite de nombre depuis le 2026-11-14), 3 cycles de 4 semaines au plus.
-- Un cycle commence un lundi, pendant le trimestre, sans chevaucher un autre cycle.
+- Un trimestre : des objectifs (pas de limite de nombre depuis le 2026-11-14), des cycles de 4 semaines (3 en général, pas de limite de nombre depuis le 2026-12-10) ; un cycle en cours peut être clos plus tôt (il finit le dimanche de la semaine, une fois ses paris livrés ou écartés).
+- Un cycle commence un lundi, pendant le trimestre et au moins deux semaines avant sa fin, sans chevaucher un autre cycle.
 - Pas de mesure du temps passé.
 
 ## Avant de pousser

@@ -35,6 +35,14 @@ export function cycleWeek(c: { startsOn: string; endsOn: string }): number | nul
   return Math.min(4, Math.floor(days / 7) + 1);
 }
 
+/** Number of weeks of a cycle: 4, or fewer when it was closed early */
+export function cycleWeeks(c: { startsOn: string; endsOn: string }): number {
+  const [y1, m1, d1] = c.startsOn.split('-').map(Number);
+  const [y2, m2, d2] = c.endsOn.split('-').map(Number);
+  const days = Math.round((Date.UTC(y2, m2 - 1, d2) - Date.UTC(y1, m1 - 1, d1)) / 86400000) + 1;
+  return Math.ceil(days / 7);
+}
+
 /** "T4 2026": French label of a quarter */
 export const quarterLabel = (q: { year: number; number: number }) => `T${q.number} ${q.year}`;
 

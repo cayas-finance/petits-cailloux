@@ -8,7 +8,7 @@ Outil interne de Cayas pour la méthode produit **Petit Poucet** : cap trimestri
 - **Projets** : paris (avec pitch) et sujets courts, filtre des candidats à la betting table.
 - **Slack** : transformer un thread (par exemple un bug) en sujet court, depuis le menu du message.
 - **Serveur MCP** : rédiger un pitch avec une IA (Claude, etc.), qui lit les objectifs et les projets et enregistre le pitch.
-- **Trimestres et cycles** : des objectifs (O1, O2…), 3 cycles de 4 semaines au plus. Un cycle commence un lundi, pendant le trimestre, sans chevaucher un autre cycle.
+- **Trimestres et cycles** : des objectifs (O1, O2…), des cycles de 4 semaines (3 en général), qu'on peut clore plus tôt. Un cycle commence un lundi, pendant le trimestre et au moins deux semaines avant sa fin, sans chevaucher un autre cycle.
 
 ## Stack
 

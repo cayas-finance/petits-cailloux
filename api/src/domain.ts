@@ -1,8 +1,8 @@
 // Business rules of the Petit Poucet method, independent from the database.
-// A quarter has 1 or 2 goals and at most 3 cycles of 4 weeks.
+// A quarter has goals and cycles of 4 weeks (shorter when closed early).
+// Cycles start on a Monday during the quarter and never overlap: that alone bounds their number.
 // Error messages are user-facing, hence in French.
 
-export const MAX_CYCLES = 3;
 export const CYCLE_LENGTH_DAYS = 28;
 
 export type Day = string; // YYYY-MM-DD
@@ -63,6 +63,14 @@ export function suggestedStart(quarter: { startsOn: Day }, cycles: ExistingCycle
   return addDays(last.endsOn, 1);
 }
 
+/**
+ * The last day a cycle of the quarter can start: it must spend at least
+ * two weeks in its quarter, otherwise it belongs to the next one.
+ */
+export function latestStart(quarter: { endsOn: Day }): Day {
+  return addDays(quarter.endsOn, -13);
+}
+
 /** Checks that a cycle fits in the quarter. Returns an error message, or null. */
 export function checkCycle(
   quarter: { startsOn: Day; endsOn: Day },
@@ -72,12 +80,51 @@ export function checkCycle(
 ): string | null {
   if (!isValidDay(startsOn)) return 'La date de début est invalide.';
   const others = cycles.filter((c) => c.id !== ignoreId);
-  if (!ignoreId && others.length >= MAX_CYCLES) return `Un trimestre compte au plus ${MAX_CYCLES} cycles.`;
   if (startsOn < quarter.startsOn || startsOn > quarter.endsOn) return 'Le cycle doit commencer pendant le trimestre.';
+  if (startsOn > latestStart(quarter)) return 'Le cycle doit commencer au moins deux semaines avant la fin du trimestre.';
   if (fromDay(startsOn).getUTCDay() !== 1) return 'Un cycle commence un lundi.';
   const endsOn = cycleEnd(startsOn);
   if (others.some((c) => startsOn <= c.endsOn && endsOn >= c.startsOn)) return 'Ce cycle chevauche un cycle existant.';
   return null;
+}
+
+/** The Sunday ending the week of a day (weeks run Monday to Sunday). */
+export function weekEnd(day: Day): Day {
+  const weekday = (fromDay(day).getUTCDay() + 6) % 7; // 0 = Monday
+  return addDays(day, 6 - weekday);
+}
+
+/**
+ * Closes a running cycle early: it then ends on the Sunday of the current week,
+ * so that the next cycle can start on the following Monday.
+ * Every bet of the cycle must be shipped or dropped first.
+ * Returns the new end date, or an error message.
+ */
+export function closeCycle(
+  cycle: { startsOn: Day; endsOn: Day },
+  today: Day,
+  openBets: { name: string }[],
+): { endsOn: Day } | { error: string } {
+  if (today < cycle.startsOn) return { error: 'Ce cycle n’a pas encore commencé.' };
+  if (today > cycle.endsOn) return { error: 'Ce cycle est déjà terminé.' };
+  const endsOn = weekEnd(today);
+  if (endsOn >= cycle.endsOn) return { error: 'Ce cycle se termine déjà cette semaine.' };
+  if (openBets.length) {
+    const names = openBets.map((p) => `« ${p.name} »`).join(', ');
+    return {
+      error:
+        openBets.length > 1
+          ? `Ces projets sont encore en cours : ${names}. Passez-les en livré ou écarté avant de clore le cycle.`
+          : `Ce projet est encore en cours : ${names}. Passez-le en livré ou écarté avant de clore le cycle.`,
+    };
+  }
+  return { endsOn };
+}
+
+/** Number of weeks of a cycle: 4, or fewer when it was closed early. */
+export function cycleWeeks(cycle: { startsOn: Day; endsOn: Day }): number {
+  const days = Math.round((fromDay(cycle.endsOn).getTime() - fromDay(cycle.startsOn).getTime()) / 86_400_000) + 1;
+  return Math.ceil(days / 7);
 }
 
 /** Cycles are numbered in chronological order. */
@@ -295,7 +342,7 @@ export function logWeeks(
   const weeks = cycles.flatMap((c) =>
     [1, 2, 3, 4]
       .map((week) => ({ cycleId: c.id, cycle: c.number, week, startsOn: addDays(c.startsOn, (week - 1) * 7) }))
-      .filter((w) => w.startsOn <= day),
+      .filter((w) => w.startsOn <= day && w.startsOn <= c.endsOn),
   );
   return weeks.sort((a, b) => b.startsOn.localeCompare(a.startsOn));
 }
