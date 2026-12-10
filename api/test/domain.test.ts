@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   checkCycle,
+  closeCycle,
+  cycleWeeks,
   checkOwner,
   checkProject,
   cleanFilename,
@@ -48,14 +50,30 @@ describe('cycles', () => {
     expect(checkCycle(q4, existing, '2026-10-26')).toMatch(/chevauche/);
     expect(checkCycle(q4, existing, '2026-11-02')).toBeNull();
   });
-  it('allows at most 3 cycles', () => {
+  it('allows a fourth cycle when one was closed early', () => {
     const three = [
-      { id: 'a', startsOn: '2026-10-05', endsOn: '2026-11-01' },
-      { id: 'b', startsOn: '2026-11-02', endsOn: '2026-11-29' },
-      { id: 'c', startsOn: '2026-11-30', endsOn: '2026-12-27' },
+      { id: 'a', startsOn: '2026-10-05', endsOn: '2026-10-18' },
+      { id: 'b', startsOn: '2026-10-19', endsOn: '2026-11-15' },
+      { id: 'c', startsOn: '2026-11-16', endsOn: '2026-12-13' },
     ];
-    expect(checkCycle(q4, three, '2026-12-28')).toMatch(/au plus 3/);
-    expect(checkCycle(q4, three, '2026-11-30', 'c')).toBeNull();
+    expect(checkCycle(q4, three, '2026-12-14')).toBeNull();
+    expect(checkCycle(q4, three, '2026-12-21')).toMatch(/deux semaines avant la fin/);
+    expect(checkCycle(q4, three, '2026-11-16', 'c')).toBeNull();
+  });
+  it('closes a running cycle at the end of the current week', () => {
+    const c = { startsOn: '2026-11-30', endsOn: '2026-12-27' };
+    expect(closeCycle(c, '2026-12-10', [])).toEqual({ endsOn: '2026-12-13' });
+    expect(closeCycle(c, '2026-12-13', [])).toEqual({ endsOn: '2026-12-13' });
+    expect(closeCycle(c, '2026-11-30', [])).toEqual({ endsOn: '2026-12-06' });
+    expect(cycleWeeks({ startsOn: '2026-11-30', endsOn: '2026-12-13' })).toBe(2);
+    expect(cycleWeeks(c)).toBe(4);
+  });
+  it('refuses to close a cycle that is not running, ends this week, or has bets in progress', () => {
+    const c = { startsOn: '2026-11-30', endsOn: '2026-12-27' };
+    expect(closeCycle(c, '2026-11-29', [])).toEqual({ error: expect.stringMatching(/pas encore commencé/) });
+    expect(closeCycle(c, '2026-12-28', [])).toEqual({ error: expect.stringMatching(/déjà terminé/) });
+    expect(closeCycle(c, '2026-12-21', [])).toEqual({ error: expect.stringMatching(/déjà cette semaine/) });
+    expect(closeCycle(c, '2026-12-10', [{ name: 'Export' }])).toEqual({ error: expect.stringMatching(/« Export ».*livré ou écarté/) });
   });
   it('numbers cycles chronologically', () => {
     expect(numberCycles([{ startsOn: '2026-11-02' }, { startsOn: '2026-10-05' }]).map((c) => c.number + c.startsOn)).toEqual([
@@ -206,5 +224,12 @@ describe('decision log', () => {
     const weeks = logWeeks(cycles, '2026-11-10');
     expect(weeks.map((w) => `${w.cycle}.${w.week}`)).toEqual(['2.2', '2.1', '1.4', '1.3', '1.2', '1.1']);
     expect(weeks[0].startsOn).toBe('2026-11-09');
+  });
+  it('stops the weeks of a cycle closed early', () => {
+    const cycles = [
+      { id: 'a', number: 1, startsOn: '2026-10-05', endsOn: '2026-10-18' },
+      { id: 'b', number: 2, startsOn: '2026-10-19', endsOn: '2026-11-15' },
+    ];
+    expect(logWeeks(cycles, '2026-10-20').map((w) => `${w.cycle}.${w.week}`)).toEqual(['2.1', '1.2', '1.1']);
   });
 });

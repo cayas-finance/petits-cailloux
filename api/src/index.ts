@@ -17,6 +17,8 @@ import {
   checkProject,
   cleanFilename,
   currentCycle,
+  closeCycle,
+  latestStart,
   cycleEnd,
   isInline,
   logDecision,
@@ -71,7 +73,7 @@ async function loadQuarter(c: { env: Env['Bindings'] }, id: string) {
   if (!q) return null;
   const qGoals = await db.select().from(goals).where(eq(goals.quarterId, id)).orderBy(asc(goals.createdAt));
   const qCycles = await db.select().from(cycles).where(eq(cycles.quarterId, id));
-  return { ...q, goals: qGoals, cycles: numberCycles(qCycles), nextStart: suggestedStart(q, qCycles) };
+  return { ...q, goals: qGoals, cycles: numberCycles(qCycles), nextStart: suggestedStart(q, qCycles), latestStart: latestStart(q) };
 }
 
 app.get('/quarters', async (c) => {
@@ -219,6 +221,21 @@ app.patch('/cycles/:id', validate('json', cycleBody), async (c) => {
     .set({ startsOn, endsOn: cycleEnd(startsOn) })
     .where(and(eq(cycles.id, cy.id), eq(cycles.quarterId, q.id)));
   return c.json(await loadQuarter(c, q.id));
+});
+
+/** Ends the running cycle on the Sunday of this week, so the next one can start on Monday. */
+app.post('/cycles/:id/close', async (c) => {
+  const db = database(c);
+  const cy = await db.query.cycles.findFirst({ where: eq(cycles.id, c.req.param('id')) });
+  if (!cy) return c.json({ error: 'Cycle introuvable.' }, 404);
+  const openBets = await db
+    .select({ name: projects.name })
+    .from(projects)
+    .where(and(eq(projects.cycleId, cy.id), eq(projects.status, 'bet')));
+  const result = closeCycle(cy, toDay(new Date()), openBets);
+  if ('error' in result) return c.json({ error: result.error }, 409);
+  await db.update(cycles).set({ endsOn: result.endsOn }).where(eq(cycles.id, cy.id));
+  return c.json(await loadQuarter(c, cy.quarterId));
 });
 
 app.delete('/cycles/:id', async (c) => {

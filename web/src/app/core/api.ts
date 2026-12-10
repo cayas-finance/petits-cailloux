@@ -29,6 +29,8 @@ export interface Quarter {
   cycles: Cycle[];
   /** Given by the quarter detail: suggested start date for the next cycle */
   nextStart?: string;
+  /** Given by the quarter detail: last possible start date for a cycle */
+  latestStart?: string;
 }
 
 /** Project statuses, with their French labels */
@@ -195,7 +197,6 @@ export interface WeeklyReview {
   summary: { bets: string[]; shortTopics: string[] };
 }
 
-export const MAX_CYCLES = 3;
 
 /** User-facing error message, taken from the API response */
 export function errorMessage(e: unknown): string {
@@ -240,6 +241,10 @@ export class Api {
   }
   updateCycle(id: string, startsOn: string) {
     return firstValueFrom(this.http.patch<Quarter>(`/api/cycles/${id}`, { startsOn }));
+  }
+  /** Ends the running cycle on the Sunday of this week */
+  closeCycle(id: string) {
+    return firstValueFrom(this.http.post<Quarter>(`/api/cycles/${id}/close`, {}));
   }
   deleteCycle(id: string) {
     return firstValueFrom(this.http.delete<Quarter>(`/api/cycles/${id}`));
