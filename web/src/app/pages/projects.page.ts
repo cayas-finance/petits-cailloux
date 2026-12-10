@@ -72,6 +72,7 @@ import { cycleLabel, statusBadgeType } from './project-labels';
           }
         </p>
       } @else {
+        <p class="-mb-3 text-sm text-muted-foreground" aria-live="polite">{{ count() }}</p>
         <div class="relative overflow-x-auto rounded-lg border">
           <table z-table>
             <thead z-table-header>
@@ -148,6 +149,13 @@ export class ProjectsPage {
         (this.formatFilter() === 'all' || p.format === this.formatFilter()),
     ),
   );
+  /** Number of projects shown, out of the total when a filter hides some */
+  protected readonly count = computed(() => {
+    const shown = this.visible().length;
+    const total = this.projects().length;
+    const label = `${shown} projet${shown > 1 ? 's' : ''}`;
+    return shown === total ? label : `${label} sur ${total}`;
+  });
   private readonly goals = computed(
     () => new Map(this.quarters().flatMap((q) => q.goals.map((g) => [g.id, g.title] as const))),
   );
