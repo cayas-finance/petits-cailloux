@@ -89,10 +89,10 @@ function buildServer(url: string, env: Bindings, ctx: ExecutionContext) {
     {
       title: 'Projets',
       description:
-        'Liste les projets sans leur pitch : paris (format bet) et sujets courts (format short). Statuts : received (reçu), shaping (en shaping), ready (pitch prêt), waiting (en attente), bet (misé), shipped (livré), dropped (écarté).',
+        'Liste les projets sans leur pitch : paris (format bet) et sujets courts (format short). Statuts : shaping (en shaping), ready (pitch prêt ; pour un sujet court, à décider), waiting (attend prochain cycle), bet (misé), shipped (livré), dropped (écarté).',
       inputSchema: {
         format: z.enum(['bet', 'short']).optional().describe('Filtrer sur un format'),
-        status: z.enum(['received', 'shaping', 'ready', 'waiting', 'bet', 'shipped', 'dropped']).optional().describe('Filtrer sur un statut'),
+        status: z.enum(['shaping', 'ready', 'waiting', 'bet', 'shipped', 'dropped']).optional().describe('Filtrer sur un statut'),
       },
       annotations: { readOnlyHint: true },
     },
@@ -145,7 +145,7 @@ function buildServer(url: string, env: Bindings, ctx: ExecutionContext) {
         name: z.string().describe('Titre court du pari'),
         pitch: z.string().describe('Pitch complet en markdown, selon le modèle'),
         status: z
-          .enum(['received', 'shaping', 'ready'])
+          .enum(['shaping', 'ready'])
           .default('shaping')
           .describe('shaping tant que le pitch est en cours, ready quand il est prêt pour la betting table'),
         goalIds: z.array(z.string()).default([]).describe('Objectifs du trimestre que le pari sert (voir list_quarters)'),

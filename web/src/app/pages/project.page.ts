@@ -312,7 +312,7 @@ export class ProjectPage {
   protected readonly requester = signal('');
   /** Problem of a new short topic */
   protected readonly problem = signal('');
-  protected readonly status = signal<string>('received');
+  protected readonly status = signal<string>('shaping');
   protected readonly cycleId = signal<string>(NONE);
   protected readonly goalIds = signal<string[]>([]);
 
@@ -407,14 +407,14 @@ export class ProjectPage {
     this.owner.set(p?.owner ?? email);
     this.requester.set(p?.requester ?? '');
     this.problem.set('');
-    this.status.set(p?.status ?? 'received');
+    this.status.set(p?.status ?? 'shaping');
     this.cycleId.set(p?.cycleId ?? NONE);
     this.goalIds.set(p?.goalIds ?? []);
   }
 
   protected changeFormat(f: Format) {
     this.format.set(f);
-    if (f === 'short' && !(this.status() in SHORT_STATUSES)) this.status.set('received');
+    if (f === 'short' && !(this.status() in SHORT_STATUSES)) this.status.set('ready');
   }
 
   protected changeCycle(id: string) {

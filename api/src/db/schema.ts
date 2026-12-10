@@ -58,7 +58,7 @@ export const projects = sqliteTable(
     owner: text('owner'),
     /** Who asked for it (free text: a person, a client…); required for a short topic */
     requester: text('requester').notNull().default(''),
-    status: text('status', { enum: PROJECT_STATUSES }).notNull().default('received'),
+    status: text('status', { enum: PROJECT_STATUSES }).notNull().default('shaping'),
     /** Cycle the project is taken into; empty until it is bet on */
     cycleId: text('cycle_id').references(() => cycles.id, { onDelete: 'set null' }),
     /** Markdown: the long pitch of a bet (guide's template), or the problem of a short topic */

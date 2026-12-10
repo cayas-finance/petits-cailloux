@@ -217,7 +217,7 @@ async function tryCreateShortTopic(o: {
     name: o.name || suggestedTitle(messages[0]?.text ?? '', names),
     format: 'short',
     requester: messages[0] ? authorName(messages[0], names) : names[userId] ?? email,
-    status: 'received',
+    status: 'ready',
     pitch,
   });
   const data = (await res.json()) as { id: string; name: string } & { error?: string };
