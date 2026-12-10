@@ -32,16 +32,19 @@ import { cycleLabel, statusBadgeType } from './project-labels';
             }
           </z-select>
         </label>
-        <label class="flex items-center gap-2 text-sm font-medium">
-          Statut
-          <z-select class="w-56" [(zValue)]="filter" zPlaceholder="Tous">
-            <z-select-item zValue="all">Tous</z-select-item>
-            <z-select-item zValue="candidates">Candidats à la betting table</z-select-item>
-            @for (s of statuses; track s[0]) {
-              <z-select-item [zValue]="s[0]">{{ s[1] }}</z-select-item>
-            }
-          </z-select>
-        </label>
+        <div role="group" aria-labelledby="status-filter" class="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
+          <span id="status-filter" class="font-medium">Statut</span>
+          @for (s of statuses; track s[0]) {
+            <label class="flex items-center gap-1.5">
+              <input type="checkbox" class="size-4 accent-primary" [checked]="statusFilter().includes(s[0])" (change)="toggleStatus(s[0])" />
+              {{ s[1] }}
+            </label>
+          }
+          <button z-button zType="link" zSize="sm" class="px-0" (click)="showCandidates()">Candidats à la betting table</button>
+          @if (statusFilter().length) {
+            <button z-button zType="link" zSize="sm" class="px-0" (click)="statusFilter.set([])">Tout afficher</button>
+          }
+        </div>
       </div>
 
       @if (loading()) {
@@ -114,7 +117,8 @@ export class ProjectsPage {
   private readonly quarters = signal<Quarter[]>([]);
   protected readonly loading = signal(true);
   protected readonly formats = Object.entries(FORMATS) as [Format, string][];
-  protected readonly filter = signal('all');
+  /** Checked statuses; none checked shows every status */
+  protected readonly statusFilter = signal<Status[]>([]);
   protected readonly formatFilter = signal('all');
 
   protected readonly visible = computed(() =>
@@ -131,12 +135,17 @@ export class ProjectsPage {
   protected readonly cycle = cycleLabel;
   protected readonly statusLabel = statusLabel;
 
-  /** Candidates to the betting table: bets with a ready pitch, or waiting for the next cycle */
   private matchesStatus(p: Project) {
-    const f = this.filter();
-    if (f === 'all') return true;
-    if (f === 'candidates') return p.format === 'bet' && (p.status === 'ready' || p.status === 'waiting');
-    return p.status === f;
+    const f = this.statusFilter();
+    return !f.length || f.includes(p.status);
+  }
+  protected toggleStatus(s: Status) {
+    this.statusFilter.update((f) => (f.includes(s) ? f.filter((x) => x !== s) : [...f, s]));
+  }
+  /** Candidates to the betting table: bets with a ready pitch, or waiting for the next cycle */
+  protected showCandidates() {
+    this.statusFilter.set(['ready', 'waiting']);
+    this.formatFilter.set('bet');
   }
   protected goalTitle(id: string) {
     return this.goals().get(id) ?? '?';
