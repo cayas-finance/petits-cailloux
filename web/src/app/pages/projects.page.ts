@@ -45,6 +45,20 @@ import { cycleLabel, statusBadgeType } from './project-labels';
             <button z-button zType="link" zSize="sm" class="px-0" (click)="statusFilter.set([])">Tout afficher</button>
           }
         </div>
+        @if (owners().length) {
+          <div role="group" aria-labelledby="owner-filter" class="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
+            <span id="owner-filter" class="font-medium">Owner</span>
+            @for (o of owners(); track o) {
+              <label class="flex items-center gap-1.5">
+                <input type="checkbox" class="size-4 accent-primary" [checked]="ownerFilter().includes(o)" (change)="toggleOwner(o)" />
+                {{ o }}
+              </label>
+            }
+            @if (ownerFilter().length) {
+              <button z-button zType="link" zSize="sm" class="px-0" (click)="ownerFilter.set([])">Tout afficher</button>
+            }
+          </div>
+        }
       </div>
 
       @if (loading()) {
@@ -120,10 +134,18 @@ export class ProjectsPage {
   /** Checked statuses; none checked shows every status */
   protected readonly statusFilter = signal<Status[]>([]);
   protected readonly formatFilter = signal('all');
+  /** Checked owners; none checked shows every project, short topics included */
+  protected readonly ownerFilter = signal<string[]>([]);
+  protected readonly owners = computed(() =>
+    [...new Set(this.projects().flatMap((p) => (p.owner ? [p.owner] : [])))].sort((a, b) => a.localeCompare(b, 'fr')),
+  );
 
   protected readonly visible = computed(() =>
     this.projects().filter(
-      (p) => this.matchesStatus(p) && (this.formatFilter() === 'all' || p.format === this.formatFilter()),
+      (p) =>
+        this.matchesStatus(p) &&
+        this.matchesOwner(p) &&
+        (this.formatFilter() === 'all' || p.format === this.formatFilter()),
     ),
   );
   private readonly goals = computed(
@@ -138,6 +160,13 @@ export class ProjectsPage {
   private matchesStatus(p: Project) {
     const f = this.statusFilter();
     return !f.length || f.includes(p.status);
+  }
+  private matchesOwner(p: Project) {
+    const f = this.ownerFilter();
+    return !f.length || (p.owner !== null && f.includes(p.owner));
+  }
+  protected toggleOwner(o: string) {
+    this.ownerFilter.update((f) => (f.includes(o) ? f.filter((x) => x !== o) : [...f, o]));
   }
   protected toggleStatus(s: Status) {
     this.statusFilter.update((f) => (f.includes(s) ? f.filter((x) => x !== s) : [...f, s]));
